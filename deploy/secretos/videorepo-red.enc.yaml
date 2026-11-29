@@ -6,7 +6,7 @@ metadata:
 type: Opaque
 stringData:
     NODE_IP: ENC[AES256_GCM,data:JqoX9ilZooG3EVo/Bg==,iv:7WAqU9HVIFaSz+gqHmSI5Z4ljjSjvbSiy8u3Hh0zhNs=,tag:lg2MY3ytpbf8Hw741wV5Lg==,type:str]
-    CAMERA_URL: ENC[AES256_GCM,data:k1I3dwdPUpe85Edr1ihRX5Xz/eE0VrARQw4=,iv:Essuv497+rgNeKgK00W6l8BTFuoBtPe24VLkHntXbOo=,tag:Vj/O0rtiUi/I9ERktdm9ew==,type:str]
+    CAMERA_URL: ENC[AES256_GCM,data:zkYFlL4NeHWbjBMt/qfNwF3vlbH4fxP7,iv:+LyAd42PQttk9Klk1L8qIl9gFqmiah+Q3QeFf4o+CSY=,tag:gournvycsKKNBfmie5kjCQ==,type:str]
 sops:
     age:
         - enc: |
@@ -19,6 +19,6 @@ sops:
             -----END AGE ENCRYPTED FILE-----
           recipient: age138ph6qsw2genyv3dhkvh2jwaqkw9436mmls3607mu45mpqpw5ums6j0m8a
     encrypted_regex: ^(data|stringData)$
-    lastmodified: "2026-11-24T18:56:00Z"
-    mac: ENC[AES256_GCM,data:uBnx2j0yax2BNtKvQrSKU7MSe0zzSNkTJtXraXCc1ggBRY+Hr3DZCPgveVfjpHbh4P/3A+Ku+P1XOCyR4m/Z7jGoh+A0cjK+WptgVIXK7JF4nwXchMxosd3HEeBn/Q6prvu3sxI3A8oUTKheeTkn3GkfyCBqVKaGzxbaELEjzwc=,iv:Zk936Xq6cwTO8sBojlcwkQqmpsjg5mttWcvLWG8GjyE=,tag:bzJht//Ji+yGW+HmMStrNA==,type:str]
+    lastmodified: "2026-11-29T17:37:03Z"
+    mac: ENC[AES256_GCM,data:3xtep6wuJKbzpBSFGpjkx00AWGfU+jy5McplXI2PJFh23hLUyquvHlvvWsT2NnwaLEXVJNfiL7HU4FwwV2b3kxJCrJglC6wHZcnOo2weQwlxH0380a8stM/K7npEznnYEWgV+OXoSrFoLR7sOhHOJ9/5PHPI2nt53LIEY40pw2M=,iv:+yv3wwKbmLwxKWw1jt0pe8jUis1QSUJIx9Od+tnY+Fw=,tag:V8hb32BgE1H9WiDEEYH6Zg==,type:str]
     version: 3.13.3
