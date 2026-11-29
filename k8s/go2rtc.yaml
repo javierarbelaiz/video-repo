@@ -83,9 +83,21 @@ spec:
           readinessProbe:
             httpGet: { path: /stream.html, port: 1984 }
             periodSeconds: 10
+          # Vida = que salga un cuadro de verdad, no solo que el puerto conteste. El 29/11 go2rtc quedó con
+          # sesiones RTSP colgadas contra la cámara (datos sin leer que no se movían) y sin entregar
+          # cuadros, mientras el puerto 1984 seguía abierto. Tras ~5 min sin cuadros (5 x 60 s) se reinicia.
+          # Si la cámara está trabada, el reinicio no alcanza (hay que desenchufarla): el backoff de k8s
+          # espacia los reintentos y el pod en CrashLoop deja la app Degraded en Argo, que hace de aviso.
           livenessProbe:
-            tcpSocket: { port: 1984 }
-            periodSeconds: 20
+            exec:
+              command:
+                - sh
+                - -c
+                - wget -q -T 15 -O /tmp/sonda.jpg 'http://127.0.0.1:1984/api/frame.jpeg?src=entrada' && test -s /tmp/sonda.jpg
+            initialDelaySeconds: 60
+            periodSeconds: 60
+            timeoutSeconds: 20
+            failureThreshold: 5
           volumeMounts:
             - { name: config, mountPath: /config, readOnly: true }
       volumes:
