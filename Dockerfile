@@ -35,9 +35,11 @@ RUN curl -fsSL -o /tmp/restic.bz2 \
 # ---------- runtime: el release trae su propio ERTS ----------
 # curl/xz/unzip/openssl: el arranque baja ffmpeg, yt-dlp y deno al volumen y genera el cert TLS.
 # python3: el CronJob camara-sync corre scripts/sync_camera.py con esta misma imagen.
+# ffmpeg de Debian (con libx264): camara-sync convierte los clips sin montar el volumen de videos,
+# así puede correr en kali2 y no carga a mykaly (el control plane).
 FROM debian:bookworm-slim AS app
 
-RUN apt-get update && apt-get install -y --no-install-recommends       libstdc++6 libncurses6 openssl ca-certificates curl xz-utils unzip python3 &&     rm -rf /var/lib/apt/lists/*
+RUN apt-get update && apt-get install -y --no-install-recommends       libstdc++6 libncurses6 openssl ca-certificates curl xz-utils unzip python3 ffmpeg &&     rm -rf /var/lib/apt/lists/*
 
 ENV LANG=C.UTF-8     VIDEO_DIR=/data/videos     TMPDIR=/data/videos/.uploads     TOOLS_DIR=/data/videos/.tools     TLS_DIR=/data/videos/.certs     PORT=4000     TLS_PORT=4443
 

@@ -61,7 +61,13 @@ defmodule Videorepo.DeployTest do
     assert job, "falta el CronJob camara-sync"
     assert job =~ "concurrencyPolicy: Forbid"
     assert job =~ "videorepo-red"
-    assert job =~ "claimName: videos"
+    # Sin el disco de videos (que ata el Job a mykaly): convierte con el ffmpeg de la imagen y prefiere kali2,
+    # así el ffmpeg (que llegó a 586 % de CPU) no carga al control plane. Preferencia, no regla.
+    refute job =~ "claimName: videos"
+    assert job =~ "value: /usr/bin/ffmpeg"
+    assert job =~ "value: /usr/bin/ffprobe"
+    assert job =~ ~r/preferredDuringSchedulingIgnoredDuringExecution:[\s\S]*values: \[kali2\]/
+    refute job =~ "requiredDuringSchedulingIgnoredDuringExecution"
     # Un deploy reinicia la app; sin reintentos el Job falla y Argo marca Degraded.
     assert job =~ "backoffLimit: 2"
   end
@@ -198,7 +204,9 @@ defmodule Videorepo.DeployTest do
 
     test "usa el comando de la imagen (tini + go2rtc) y la config en /config/go2rtc.yaml" do
       app = doc("Deployment", "go2rtc")
-      refute app =~ ~r/^\s+(args|command):/m, "args/command reemplazan el CMD y tini ejecuta '-config'"
+      # Solo el command/args del contenedor (10 espacios): el de la sonda exec de vida va más adentro y no
+      # reemplaza el CMD de la imagen.
+      refute app =~ ~r/^ {10}(args|command):/m, "args/command reemplazan el CMD y tini ejecuta '-config'"
       assert app =~ "mountPath: /config"
     end
 
@@ -221,6 +229,12 @@ defmodule Videorepo.DeployTest do
       assert cfg =~ "entrada_hd: rtsp://${CAM_USER}:${CAM_PASS}@${CAM_HOST}/live/ch0"
       assert cfg =~ ~r/^\s+entrada: rtsp:\/\/\$\{CAM_USER\}:\$\{CAM_PASS\}@\$\{CAM_HOST\}\/live\/ch1$/m
     end
+  end
+
+  test "la imagen trae ffmpeg y ffprobe (camara-sync convierte sin el volumen)" do
+    df = read("Dockerfile")
+    app = df |> String.split("AS app") |> List.last()
+    assert app =~ ~r/apt-get install[^\n]*\bffmpeg\b/
   end
 
   test "la página de la cámara usa WebRTC con go2rtc en el mismo host" do

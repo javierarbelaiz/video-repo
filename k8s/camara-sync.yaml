@@ -24,6 +24,15 @@ spec:
           labels: { app: camara-sync }
         spec:
           restartPolicy: Never
+          # Sin el disco de videos no queda atado a mykaly: prefiere kali2 (el ffmpeg llegó a 586 % de CPU
+          # en mykaly, el control plane). Preferencia: si kali2 cae, corre en mykaly.
+          affinity:
+            nodeAffinity:
+              preferredDuringSchedulingIgnoredDuringExecution:
+                - weight: 100
+                  preference:
+                    matchExpressions:
+                      - { key: kubernetes.io/hostname, operator: In, values: [kali2] }
           imagePullSecrets:
             - { name: ghcr-pull }
           containers:
@@ -34,8 +43,8 @@ spec:
                 - name: CAMERA_URL
                   valueFrom: { secretKeyRef: { name: videorepo-red, key: CAMERA_URL } }
                 - { name: REPO_URL, value: "http://videorepo.videorepo.svc.cluster.local" }
-                - { name: FFPROBE, value: /data/videos/.tools/ffprobe }
-                - { name: FFMPEG, value: /data/videos/.tools/ffmpeg }
+                - { name: FFPROBE, value: /usr/bin/ffprobe }
+                - { name: FFMPEG, value: /usr/bin/ffmpeg }
                 - { name: TMPDIR, value: /tmp }
                 # La misma retención que camara-depurador: no reimporta grabaciones ya depuradas.
                 - name: RETENTION_DAYS
@@ -43,9 +52,3 @@ spec:
               resources:
                 requests: { cpu: 20m, memory: 48Mi }
                 limits: { memory: 512Mi }
-              volumeMounts:
-                - { name: videos, mountPath: /data/videos, readOnly: true }
-          volumes:
-            - name: videos
-              persistentVolumeClaim:
-                claimName: videos
