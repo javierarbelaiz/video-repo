@@ -35,7 +35,7 @@ toggle.onclick=()=>{
 };
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh()});
 async function list(){try{
-  const r=await fetch('/api/videos',{cache:'no-store'});if(!r.ok)throw Error();
+  const r=await fetch('/api/videos?todos=1',{cache:'no-store'});if(!r.ok)throw Error();
   const files=(await r.json()).filter(v=>v.name.startsWith('CamNet_record_')).sort((a,b)=>b.name.localeCompare(a.name));
   clips.replaceChildren(...files.map(v=>{const li=document.createElement('li'),a=document.createElement('a');a.href='/videos/'+encodeURIComponent(v.name);a.textContent=v.name.replace('CamNet_record_','');li.append(a);return li}));
   if(!files.length)clips.textContent='Todavía no hay clips.';

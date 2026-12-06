@@ -45,6 +45,26 @@ defmodule Videorepo.RouterTest do
     assert [%{"name" => "visible.mp4"}] = Jason.decode!(conn.resp_body)
   end
 
+  # La TV (noblex-cam) lee /api/videos y arma un botón por entrada: con los ~2.700 clips de la cámara se
+  # colgaba. Por defecto la lista es solo de videos; ?todos=1 la da completa (camara-sync, el depurador del
+  # box y /camara la necesitan para saber qué clips ya están).
+  test "GET /api/videos no incluye los clips de la cámara", %{dir: dir} do
+    File.write!(Path.join(dir, "CamNet_record_20261206_101500_123456.mp4"), "x")
+    File.write!(Path.join(dir, "pelicula.mp4"), "x")
+
+    conn = conn(:get, "/api/videos") |> call()
+    assert [%{"name" => "pelicula.mp4"}] = Jason.decode!(conn.resp_body)
+  end
+
+  test "GET /api/videos?todos=1 incluye los clips de la cámara", %{dir: dir} do
+    File.write!(Path.join(dir, "CamNet_record_20261206_101500_123456.mp4"), "x")
+    File.write!(Path.join(dir, "pelicula.mp4"), "x")
+
+    conn = conn(:get, "/api/videos?todos=1") |> call()
+    names = conn.resp_body |> Jason.decode!() |> Enum.map(& &1["name"]) |> Enum.sort()
+    assert names == ["CamNet_record_20261206_101500_123456.mp4", "pelicula.mp4"]
+  end
+
   test "GET /videos/:name sin Range devuelve 200 y anuncia accept-ranges", %{dir: dir} do
     File.write!(Path.join(dir, "clip.mp4"), "0123456789")
 

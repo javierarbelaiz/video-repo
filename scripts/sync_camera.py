@@ -55,7 +55,7 @@ def wait_ready(url, timeout=180, every=10):
 
 
 def sync():
-    existing = {v["name"] for v in read_json(REPO + "/api/videos")}
+    existing = {v["name"] for v in read_json(REPO + "/api/videos?todos=1")}
     candidates = read_json(CAM + "/recordings")["items"]
     status = read_json(CAM + "/status")
     active = (status.get("record_file") or "").replace("\\", "/").split("/")[-1]

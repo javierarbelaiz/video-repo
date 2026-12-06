@@ -127,9 +127,16 @@ defmodule Videorepo.Router do
 
   get "/vr", do: send_page(conn, "vr/index.html")
 
+  # Por defecto sin los clips de la cámara: la TV arma un botón por entrada y con ~2.700 clips se colgaba.
+  # ?todos=1 devuelve la lista completa (camara-sync, el depurador del box y /camara la usan para saber qué
+  # clips ya están copiados).
   get "/api/videos" do
-    conn |> put_resp_content_type("application/json") |> send_resp(200, Jason.encode!(list_videos()))
+    conn = fetch_query_params(conn)
+    videos = if conn.query_params["todos"] in ["1", "true"], do: list_videos(), else: Enum.reject(list_videos(), &camera_clip?(&1.name))
+    conn |> put_resp_content_type("application/json") |> send_resp(200, Jason.encode!(videos))
   end
+
+  defp camera_clip?(name), do: String.starts_with?(name, "CamNet_record_")
 
   get "/api/jobs" do
     conn |> put_resp_content_type("application/json") |> send_resp(200, Jason.encode!(Videorepo.Jobs.all()))

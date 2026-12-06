@@ -255,6 +255,13 @@ defmodule Videorepo.DeployTest do
     for ev <- ~w(pointerup pointerleave pointercancel), do: assert(html =~ ev)
   end
 
+  # /api/videos ya no trae los clips de la cámara por defecto (la TV se colgaba): quien necesita saber qué
+  # clips ya están tiene que pedir la lista completa, o camara-sync los volvería a subir todos.
+  test "la sincronización y la página de la cámara piden la lista completa (?todos=1)" do
+    assert read("scripts/sync_camera.py") =~ ~s(REPO + "/api/videos?todos=1")
+    assert read("priv/static/camera.html") =~ "fetch('/api/videos?todos=1'"
+  end
+
   test "la sincronización convierte los clips a H.264 antes de subirlos" do
     py = read("scripts/sync_camera.py")
     assert py =~ "libx264"
