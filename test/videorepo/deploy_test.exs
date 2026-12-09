@@ -293,4 +293,45 @@ defmodule Videorepo.DeployTest do
     assert m["display"] == "standalone"
     assert Enum.any?(m["icons"], &(&1["src"] == "/icon.svg" and &1["sizes"] == "any"))
   end
+
+  describe "monitoreo de la impresora (Bambu A1)" do
+    test "el puente corre desde la imagen de ghcr con su script" do
+      dep = doc("Deployment", "impresora")
+      assert dep, "falta el Deployment impresora"
+      assert dep =~ ~r/image: #{Regex.escape(@image)}$/m
+      assert dep =~ "/app/scripts/impresora_bridge.py"
+      refute dep =~ "hostPath"
+    end
+
+    test "el Secret de la impresora es opcional (desplegar antes de cargarlo no rompe el pod)" do
+      dep = doc("Deployment", "impresora")
+      assert dep =~ ~r/secretRef: \{ name: impresora, optional: true \}/
+    end
+
+    test "expone un Service interno en el puerto del puente" do
+      svc = doc("Service", "impresora")
+      assert svc, "falta el Service impresora"
+      assert svc =~ "type: ClusterIP"
+      assert svc =~ "port: 8790"
+    end
+
+    test "está en la kustomización" do
+      assert read("k8s/kustomization.yaml") =~ ~r/^  - impresora\.yaml$/m
+    end
+
+    test "la imagen trae el script del puente" do
+      assert read("Dockerfile") =~ "scripts/impresora_bridge.py"
+    end
+
+    test "la app conoce el puente por el nombre del Service (no por un secreto)" do
+      app = doc("Deployment", "videorepo")
+      assert app =~ "IMPRESORA_URL"
+      assert app =~ "impresora.videorepo.svc.cluster.local"
+    end
+
+    test "CI corre los tests del puente (discover de test/python)" do
+      wf = read(".github/workflows/deploy.yml")
+      assert wf =~ "python3 -m unittest discover -s test/python"
+    end
+  end
 end

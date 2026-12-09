@@ -209,6 +209,66 @@ defmodule Videorepo.RouterTest do
       assert_receive :stop, 5_000
     end
   end
+  describe "monitoreo de la impresora" do
+    setup do
+      original = System.get_env("IMPRESORA_URL")
+      on_exit(fn -> if original, do: System.put_env("IMPRESORA_URL", original), else: System.delete_env("IMPRESORA_URL") end)
+      :ok
+    end
+
+    defmodule FakeBridge do
+      use Plug.Router
+      plug :match
+      plug :dispatch
+
+      get "/temps" do
+        conn |> put_resp_content_type("application/json") |> send_resp(200, ~s({"ok":true,"nozzle":210.5,"bed":60.0}))
+      end
+
+      get "/imagen" do
+        conn |> put_resp_content_type("image/jpeg") |> send_resp(200, <<0xFF, 0xD8, 0xFF, 0xE0>>)
+      end
+
+      match _, do: send_resp(conn, 404, "no")
+    end
+
+    defp start_fake_bridge do
+      {:ok, pid} = Bandit.start_link(plug: FakeBridge, port: 0, ip: {127, 0, 0, 1}, startup_log: false)
+      {:ok, {_ip, port}} = ThousandIsland.listener_info(pid)
+      System.put_env("IMPRESORA_URL", "http://127.0.0.1:#{port}")
+      pid
+    end
+
+    test "sin IMPRESORA_URL, /api/impresora responde ok:false sin salir a la red" do
+      System.delete_env("IMPRESORA_URL")
+      conn = conn(:get, "/api/impresora") |> call()
+      assert conn.status == 200
+      assert %{"ok" => false, "configured" => false} = Jason.decode!(conn.resp_body)
+      assert get_resp_header(conn, "cache-control") == ["no-store"]
+    end
+
+    test "con el puente arriba, /api/impresora proxea el JSON de temps" do
+      start_fake_bridge()
+      conn = conn(:get, "/api/impresora") |> call()
+      assert conn.status == 200
+      assert %{"ok" => true, "nozzle" => 210.5} = Jason.decode!(conn.resp_body)
+    end
+
+    test "sin IMPRESORA_URL, /impresora/imagen responde 503" do
+      System.delete_env("IMPRESORA_URL")
+      conn = conn(:get, "/impresora/imagen") |> call()
+      assert conn.status == 503
+    end
+
+    test "con el puente arriba, /impresora/imagen devuelve el JPEG" do
+      start_fake_bridge()
+      conn = conn(:get, "/impresora/imagen") |> call()
+      assert conn.status == 200
+      assert hd(get_resp_header(conn, "content-type")) =~ "image/jpeg"
+      assert binary_part(conn.resp_body, 0, 3) == <<0xFF, 0xD8, 0xFF>>
+    end
+  end
+
   test "sirve el manifest y el ícono de la app de la cámara" do
     conn = conn(:get, "/manifest.webmanifest") |> call()
     assert conn.status == 200

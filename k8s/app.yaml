@@ -55,6 +55,8 @@ spec:
               valueFrom: { secretKeyRef: { name: videorepo-red, key: NODE_IP } }
             - name: CAMERA_URL
               valueFrom: { secretKeyRef: { name: videorepo-red, key: CAMERA_URL, optional: true } }
+            # Puente de la impresora (Service interno del cluster, no es secreto).
+            - { name: IMPRESORA_URL, value: "http://impresora.videorepo.svc.cluster.local:8790" }
           ports:
             - containerPort: 4000
             - containerPort: 4443

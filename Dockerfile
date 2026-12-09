@@ -49,6 +49,8 @@ COPY rel/boot.sh /app/boot.sh
 COPY scripts/sync_camera.py /app/scripts/sync_camera.py
 # camara-depurador: respalda en restic y borra los clips viejos de la cámara.
 COPY scripts/depurar_camara.py /app/scripts/depurar_camara.py
+# impresora: puente MQTT/cámara de la Bambu A1 (Deployment aparte, misma imagen).
+COPY scripts/impresora_bridge.py /app/scripts/impresora_bridge.py
 COPY --from=restic /usr/local/bin/restic /usr/local/bin/restic
 RUN chmod +x /app/boot.sh
 

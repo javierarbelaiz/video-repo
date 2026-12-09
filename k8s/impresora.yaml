@@ -1,0 +1,58 @@
+# Puente de monitoreo de la impresora Bambu A1 (CamNet, detrás del NAT del ESP32).
+# Mantiene la conexión MQTT (temps) y la cámara de cuadros, y las sirve por HTTP en la red del
+# cluster; el router de Elixir las proxea en /api/impresora y /impresora/imagen.
+#
+# Sin IPs ni credenciales en el repo: las direcciones y el access code llegan del Secret `impresora`
+# (lo carga deploy/impresora.ps1, copia cifrada con SOPS). El secretRef es OPCIONAL a propósito: si el
+# Secret todavía no está (falta hacer los mapeos del ESP32 y el modo LAN), el pod igual arranca y
+# responde ok:false / 503 — no queda en CrashLoop ni deja la Application en Degraded.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: impresora
+  namespace: videorepo
+  labels: { app: impresora }
+spec:
+  replicas: 1
+  revisionHistoryLimit: 3
+  strategy:
+    type: Recreate          # una sola suscripción MQTT: dos pods con el mismo client id se expulsan
+  selector:
+    matchLabels: { app: impresora }
+  template:
+    metadata:
+      labels: { app: impresora }
+    spec:
+      imagePullSecrets:
+        - { name: ghcr-pull }
+      containers:
+        - name: impresora
+          image: ghcr.io/javierarbelaiz/videorepo
+          imagePullPolicy: IfNotPresent
+          command: ["python3", "/app/scripts/impresora_bridge.py"]
+          envFrom:
+            - secretRef: { name: impresora, optional: true }
+          ports:
+            - containerPort: 8790
+          readinessProbe:
+            httpGet: { path: /health, port: 8790 }
+            periodSeconds: 10
+          livenessProbe:
+            httpGet: { path: /health, port: 8790 }
+            periodSeconds: 20
+          resources:
+            requests: { cpu: 10m, memory: 32Mi }
+            limits: { memory: 128Mi }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: impresora
+  namespace: videorepo
+spec:
+  type: ClusterIP
+  selector: { app: impresora }
+  ports:
+    - name: http
+      port: 8790
+      targetPort: 8790

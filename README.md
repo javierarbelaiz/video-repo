@@ -28,7 +28,9 @@ navegador ──subir──▶  Pod (Bandit/Plug)  ──guarda──▶  PVC lo
 | GET | `/videos/:name` | sirve el video con Range |
 | GET | `/api/videos` | JSON con la lista |
 | DELETE | `/videos/:name` | borra un video |
-| GET | `/camara` | imagen en vivo de la cámara de la entrada + clips grabados |
+| GET | `/camara` | imagen en vivo de la cámara de la entrada + clips grabados + panel de la impresora |
+| GET | `/api/impresora` | JSON con temps (extrusor/cama), progreso y estado de la Bambu A1 |
+| GET | `/impresora/imagen` | último cuadro JPEG de la cámara de la impresora (o 503) |
 | GET | `/health` | readiness/liveness de k8s |
 
 ## Deploy (Argo CD)
@@ -67,6 +69,13 @@ El camino normal es **push a `main`**:
   falla no borra nada. Los videos para la TV no se tocan; `camara-sync` no reimporta lo depurado. El repo y su
   clave viven en el Secret `camara-restic`: `deploy/restic.ps1` los lee del box y lo carga (copia SOPS en
   `deploy/secretos/`). Restaurar desde el box: `restic -r M:\restic restore latest --tag camara --target <dir>`.
+- **Impresora 3D (Bambu A1):** el Deployment `impresora` (`k8s/impresora.yaml`, misma imagen, script
+  `scripts/impresora_bridge.py`) mantiene la conexión MQTT en modo LAN (temps de extrusor/cama, progreso,
+  estado) y la cámara de cuadros JPEG, y las sirve en el cluster; la app las proxea en `/api/impresora` e
+  `/impresora/imagen` y las muestra en `/camara`. La impresora vive en CamNet (detrás del NAT del ESP32):
+  hay que mapear en el ESP32 `TCP 8883` y `TCP 6000` a su IP interna. Dirección, serial y access code viven
+  en el Secret `impresora`: `deploy/impresora.ps1` lo carga (copia SOPS en `deploy/secretos/`), `aplicar` lo
+  restaura. El `secretRef` es opcional: sin el Secret el puente igual arranca y responde `ok:false`/503.
 - **Datos:** el Namespace y el PVC `videos` llevan `Prune=false,Delete=false`: Argo nunca los borra.
 - Al arrancar, el contenedor (`rel/boot.sh`) deja ffmpeg/yt-dlp/deno en el volumen (yt-dlp se
   actualiza en cada arranque) y genera el certificado HTTPS si falta.
@@ -92,3 +101,7 @@ adb -s <ip-de-la-tv>:5555 shell am start -n com.example.noblexcam/.MainActivity 
 | `TOOLS_DIR` | `/data/videos/.tools` | ffmpeg, yt-dlp y deno (en el volumen) |
 | `TLS_HOST` | — | IP del nodo para el cert HTTPS (Secret `videorepo-red`, `NODE_IP`) |
 | `CAMERA_URL` | — | grabador de la cámara (Secret `videorepo-red`); sin ella `/camara/imagen` da 503 |
+| `IMPRESORA_URL` | — | Service del puente de la impresora (`http://impresora…:8790`); sin él `/api/impresora` da `ok:false` |
+| `PRINTER_HOST` | — | front del ESP32 de CamNet con 8883/6000 mapeados (Secret `impresora`, lo usa el puente) |
+| `PRINTER_SERIAL` | — | serie de la Bambu A1 (Secret `impresora`) |
+| `PRINTER_ACCESS_CODE` | — | access code LAN de la Bambu A1 (Secret `impresora`) |

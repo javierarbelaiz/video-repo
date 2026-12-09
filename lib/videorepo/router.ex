@@ -60,6 +60,16 @@ defmodule Videorepo.Router do
     end
   end
 
+  # GET simple con el cliente de Erlang (inets): devuelve {:ok, body} o :error. Sin curl externo.
+  defp http_get(url) do
+    request = {String.to_charlist(url), []}
+
+    case :httpc.request(:get, request, [timeout: 5_000, connect_timeout: 3_000], body_format: :binary) do
+      {:ok, {{_, status, _}, _headers, body}} when status in 200..299 -> {:ok, body}
+      _ -> :error
+    end
+  end
+
   defp send_static(conn, rel, type) do
     conn
     |> put_resp_content_type(type)
@@ -122,6 +132,36 @@ defmodule Videorepo.Router do
       conn |> put_resp_content_type("image/jpeg") |> send_resp(200, jpeg)
     else
       _ -> send_resp(conn, 503, "Cámara sin señal")
+    end
+  end
+
+  # ---------- impresora 3D (Bambu A1) ----------
+  # El puente de monitoreo (Deployment impresora) mantiene MQTT + cámara y expone /temps e /imagen en
+  # la red del cluster. Su dirección llega por IMPRESORA_URL (un nombre de servicio, no un secreto). Si
+  # falta o el puente no responde, /api/impresora devuelve ok:false (la página muestra "sin datos").
+
+  get "/api/impresora" do
+    conn = put_resp_header(conn, "cache-control", "no-store")
+
+    with url when is_binary(url) and url != "" <- System.get_env("IMPRESORA_URL"),
+         {:ok, body} <- http_get(String.trim_trailing(url, "/") <> "/temps") do
+      conn |> put_resp_content_type("application/json") |> send_resp(200, body)
+    else
+      _ ->
+        conn
+        |> put_resp_content_type("application/json")
+        |> send_resp(200, Jason.encode!(%{ok: false, configured: false}))
+    end
+  end
+
+  get "/impresora/imagen" do
+    conn = put_resp_header(conn, "cache-control", "no-store")
+
+    with url when is_binary(url) and url != "" <- System.get_env("IMPRESORA_URL"),
+         {:ok, jpeg} <- http_get(String.trim_trailing(url, "/") <> "/imagen") do
+      conn |> put_resp_content_type("image/jpeg") |> send_resp(200, jpeg)
+    else
+      _ -> send_resp(conn, 503, "Impresora sin imagen")
     end
   end
 

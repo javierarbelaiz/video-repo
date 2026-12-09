@@ -1,7 +1,7 @@
 <!doctype html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Cámara · VideoRepo</title>
 <link rel="manifest" href="/manifest.webmanifest"><meta name="theme-color" content="#0e1116"><link rel="icon" href="/icon.svg" type="image/svg+xml">
-<style>[hidden]{display:none!important}body{font:1rem system-ui;background:#0e1116;color:#eee;max-width:54rem;margin:auto;padding:1.2rem}@media (max-width:600px){body{padding:.6rem}.pad{grid-template-columns:repeat(3,min(22vw,4.2rem))!important}.pad button{height:min(22vw,4.2rem)!important;font-size:1.6rem!important}.zoom button{width:min(22vw,4.2rem)!important}h1{margin:.4rem 0}}a,button.link{color:#8ac6ff}img,video,iframe{display:block;width:100%;max-width:640px;aspect-ratio:16/9;border:0;background:#161b22}li{margin:.6rem 0}.pad{display:grid;grid-template-columns:repeat(3,3.2rem);gap:.4rem;margin:.8rem 0}.pad button{height:3.2rem;font-size:1.3rem;border:1px solid #30363d;border-radius:.6rem;background:#161b22;color:#eee;cursor:pointer;touch-action:none;user-select:none}.pad button:active,.pad button.on{background:#1f6feb}.pad button:focus-visible{outline:2px solid #8ac6ff}.zoom{display:flex;gap:.4rem}.zoom button{width:3.2rem}button.link{background:none;border:0;padding:0;font:inherit;cursor:pointer;text-decoration:underline}</style>
+<style>[hidden]{display:none!important}body{font:1rem system-ui;background:#0e1116;color:#eee;max-width:54rem;margin:auto;padding:1.2rem}@media (max-width:600px){body{padding:.6rem}.pad{grid-template-columns:repeat(3,min(22vw,4.2rem))!important}.pad button{height:min(22vw,4.2rem)!important;font-size:1.6rem!important}.zoom button{width:min(22vw,4.2rem)!important}h1{margin:.4rem 0}}a,button.link{color:#8ac6ff}img,video,iframe{display:block;width:100%;max-width:640px;aspect-ratio:16/9;border:0;background:#161b22}li{margin:.6rem 0}.pad{display:grid;grid-template-columns:repeat(3,3.2rem);gap:.4rem;margin:.8rem 0}.pad button{height:3.2rem;font-size:1.3rem;border:1px solid #30363d;border-radius:.6rem;background:#161b22;color:#eee;cursor:pointer;touch-action:none;user-select:none}.pad button:active,.pad button.on{background:#1f6feb}.pad button:focus-visible{outline:2px solid #8ac6ff}.zoom{display:flex;gap:.4rem}.zoom button{width:3.2rem}button.link{background:none;border:0;padding:0;font:inherit;cursor:pointer;text-decoration:underline}.imp-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:.8rem;align-items:start;margin:.6rem 0}@media (max-width:600px){.imp-grid{grid-template-columns:1fr}}#imp-cam{margin:0}dl#imp-datos{margin:0;display:grid;gap:.5rem;align-content:start}#imp-datos>div{display:flex;justify-content:space-between;gap:1rem;background:#161b22;border:1px solid #30363d;border-radius:.5rem;padding:.5rem .7rem}#imp-datos dt{color:#8b949e}#imp-datos dd{margin:0;font-variant-numeric:tabular-nums;font-weight:600}#imp-msg{color:#d29922}</style>
 <a href="/">← VideoRepo</a><h1>Cámara</h1>
 <!-- Por HTTP en la LAN: WebRTC directo a go2rtc (:1984). Por HTTPS (tailnet, la app del celular): go2rtc en el mismo
      origen bajo /go2rtc (tailscale serve) y por MSE, que viaja por el WebSocket HTTPS y anda en casa o afuera;
@@ -15,6 +15,19 @@
 </div>
 <div class="zoom pad" role="group" aria-label="Zoom"><button type="button" data-dir="zoom_in" aria-label="Acercar">＋</button><button type="button" data-dir="zoom_out" aria-label="Alejar">－</button></div>
 <p id="state" role="status">En vivo. <button class="link" id="toggle" type="button">Ver foto en vez de video</button></p>
+<section id="impresora" aria-labelledby="imp-h">
+  <h2 id="imp-h">Impresora 3D</h2>
+  <div class="imp-grid">
+    <img id="imp-cam" alt="Cámara de la impresora" hidden>
+    <dl id="imp-datos" aria-live="polite">
+      <div><dt>Extrusor</dt><dd id="imp-nozzle">—</dd></div>
+      <div><dt>Cama</dt><dd id="imp-bed">—</dd></div>
+      <div><dt>Estado</dt><dd id="imp-estado">—</dd></div>
+      <div><dt>Progreso</dt><dd id="imp-prog">—</dd></div>
+    </dl>
+  </div>
+  <p id="imp-msg" role="status" hidden></p>
+</section>
 <h2>Grabaciones por movimiento</h2><ul id="clips"></ul>
 <script>
 const live=document.querySelector('#live'), photo=document.querySelector('#photo'), state=document.querySelector('#state'), toggle=document.querySelector('#toggle'), clips=document.querySelector('#clips');
@@ -56,5 +69,30 @@ document.querySelector('[data-stop]').addEventListener('click',()=>{ptzEnd();ptz
 const keys={ArrowUp:'up',ArrowDown:'down',ArrowLeft:'left',ArrowRight:'right','+':'zoom_in','-':'zoom_out'};
 document.addEventListener('keydown',e=>{const d=keys[e.key];if(!d||e.target.closest('[data-dir]'))return;e.preventDefault();ptzSend('/camara/ptz/move',{direction:d,speed:'0.6',seconds:'0.6'})});
 window.addEventListener('blur',ptzEnd);
+
+// Impresora 3D: temps/estado por /api/impresora y miniatura por /impresora/imagen (ambos los sirve el
+// puente vía el router). Degrada con un aviso si no hay datos; no molesta si la impresora está apagada.
+const impNozzle=document.querySelector('#imp-nozzle'),impBed=document.querySelector('#imp-bed'),
+      impEstado=document.querySelector('#imp-estado'),impProg=document.querySelector('#imp-prog'),
+      impMsg=document.querySelector('#imp-msg'),impCam=document.querySelector('#imp-cam');
+const fmtTemp=(t,target)=>t==null?'—':(Math.round(t*10)/10)+'°'+(target!=null&&target>0?' / '+Math.round(target)+'°':'');
+function aviso(txt){impMsg.hidden=!txt;impMsg.textContent=txt||''}
+async function impresora(){
+  if(document.hidden)return;
+  try{
+    const r=await fetch('/api/impresora',{cache:'no-store'});if(!r.ok)throw 0;
+    const d=await r.json();
+    if(!d.configured){aviso('Impresora sin configurar todavía.');return}
+    aviso(d.ok?(d.fresh?'':'Datos viejos: ¿impresora desconectada?'):'Esperando datos de la impresora…');
+    impNozzle.textContent=fmtTemp(d.nozzle,d.nozzle_target);
+    impBed.textContent=fmtTemp(d.bed,d.bed_target);
+    impEstado.textContent=d.state||'—';
+    impProg.textContent=d.progress!=null?d.progress+'%'+(d.remaining_min?' · '+d.remaining_min+' min':''):'—';
+  }catch{aviso('No se pudo consultar la impresora.')}
+}
+impresora();setInterval(impresora,3000);
+function impCamRefresh(){if(document.hidden)return;const u='/impresora/imagen?t='+Date.now();const probe=new Image();probe.onload=()=>{impCam.src=u;impCam.hidden=false};probe.onerror=()=>{impCam.hidden=true};probe.src=u}
+impCamRefresh();setInterval(impCamRefresh,5000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){impresora();impCamRefresh()}});
 
 </script></html>
