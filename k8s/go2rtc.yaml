@@ -85,7 +85,12 @@ spec:
             periodSeconds: 10
           # Vida = que salga un cuadro de verdad, no solo que el puerto conteste. El 29/11 go2rtc quedó con
           # sesiones RTSP colgadas contra la cámara (datos sin leer que no se movían) y sin entregar
-          # cuadros, mientras el puerto 1984 seguía abierto. Tras ~5 min sin cuadros (5 x 60 s) se reinicia.
+          # cuadros, mientras el puerto 1984 seguía abierto: por eso la sonda pide un cuadro, no el puerto.
+          # Ventana de ~15 min sin cuadros (15 x 60 s) antes de reiniciar. El 13/12 se ensanchó de 5 a 15:
+          # con el repetidor ESP32 inestable, los microcortes de la fuente cruzaban los 5 min y reiniciaban
+          # go2rtc 79 veces en 10 h sin arreglar nada (reiniciar no revive la fuente, solo tira a los
+          # consumidores y deja la app Degraded en Argo). 15 min dan margen a que go2rtc reconecte solo ante
+          # un corte y siguen cazando un cuelgue real (que no entrega cuadros indefinidamente).
           # Si la cámara está trabada, el reinicio no alcanza (hay que desenchufarla): el backoff de k8s
           # espacia los reintentos y el pod en CrashLoop deja la app Degraded en Argo, que hace de aviso.
           livenessProbe:
@@ -97,7 +102,7 @@ spec:
             initialDelaySeconds: 60
             periodSeconds: 60
             timeoutSeconds: 20
-            failureThreshold: 5
+            failureThreshold: 15
           volumeMounts:
             - { name: config, mountPath: /config, readOnly: true }
       volumes:
