@@ -30,6 +30,27 @@
   .ch.on{border-color:#2f81f7;background:#13233d}
   .muted{color:#8b949e;font-size:.85rem;margin-top:1rem}
   code{background:#161b22;border:1px solid #21262d;border-radius:.3rem;padding:.1rem .3rem;font-size:.8rem}
+  /* Pase TV (10-foot UI): pantallas grandes tipo Android TV/Noblex -> todo más grande y con menos margen. */
+  @media (min-width:1280px){
+    body{max-width:92rem;padding:2rem 3rem;font-size:1.3rem}
+    header{gap:1rem;margin-bottom:1rem}
+    header h1{font-size:1.9rem}
+    video{max-width:100%;max-height:62vh}
+    .fsbtn{font-size:1.15rem;padding:.7rem 1.1rem;margin-top:.8rem;border-radius:.6rem}
+    #estado{font-size:1.2rem;min-height:1.6em}
+    #ahora{font-size:1.15rem}
+    .controles{gap:.9rem;margin:1.2rem 0 .5rem}
+    select,input[type=search]{font-size:1.2rem;padding:.7rem 1rem}
+    #fuente{font-size:1rem}
+    .grid{grid-template-columns:repeat(auto-fill,minmax(16rem,1fr));gap:.9rem}
+    .ch{padding:1rem 1.1rem;gap:.8rem}
+    .ch img{width:2.8rem;height:2.8rem}
+    .ch .n{font-size:1.2rem}
+    .ch .g{font-size:.95rem}
+    .muted{font-size:1.05rem}
+    /* Foco más marcado para el D-pad */
+    select:focus-visible,input:focus-visible,.ch:focus-visible,a:focus-visible,.fsbtn:focus-visible{outline-width:4px;outline-offset:3px}
+  }
 </style>
 <header>
   <a href="/">← VideoRepo</a>
