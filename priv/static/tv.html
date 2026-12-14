@@ -11,12 +11,14 @@
   header{display:flex;align-items:center;gap:.8rem;flex-wrap:wrap;margin-bottom:.6rem}
   header h1{font-size:1.25rem;margin:0}
   video{display:block;width:100%;max-width:960px;aspect-ratio:16/9;border:0;background:#000;border-radius:.6rem}
+  .fsbtn{margin:.5rem 0 0;background:#161b22;border:1px solid #30363d;border-radius:.5rem;color:#e6edf3;padding:.5rem .8rem;font:inherit;cursor:pointer;display:inline-flex;align-items:center;gap:.4rem}
+  .fsbtn:hover{background:#1f2630}
   #estado{color:#d29922;min-height:1.4em;margin:.5rem 0}
   #ahora{color:#8b949e;font-size:.9rem;margin:.2rem 0}
   .controles{display:flex;gap:.6rem;flex-wrap:wrap;align-items:center;margin:.9rem 0 .3rem}
   select,input[type=search]{background:#161b22;border:1px solid #30363d;border-radius:.5rem;color:#e6edf3;padding:.55rem .7rem;font:inherit}
   input[type=search]{flex:1;min-width:10rem}
-  select:focus-visible,input:focus-visible,.ch:focus-visible,a:focus-visible{outline:3px solid #8ac6ff;outline-offset:2px}
+  select:focus-visible,input:focus-visible,.ch:focus-visible,a:focus-visible,.fsbtn:focus-visible{outline:3px solid #8ac6ff;outline-offset:2px}
   #fuente{color:#8b949e;font-size:.8rem}
   .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(11rem,1fr));gap:.6rem;margin:.6rem 0}
   .ch{display:flex;align-items:center;gap:.6rem;text-align:left;padding:.6rem .7rem;border:1px solid #30363d;border-radius:.7rem;background:#161b22;color:#e6edf3;cursor:pointer;font:inherit;min-width:0}
@@ -34,6 +36,7 @@
   <h1>📺 TV en vivo</h1>
 </header>
 <video id="v" controls playsinline autoplay></video>
+<button id="fs" class="fsbtn" type="button" aria-label="Pantalla completa">⛶ Pantalla completa</button>
 <p id="estado" role="status">Elegí un canal.</p>
 <p id="ahora" aria-live="polite"></p>
 <div class="controles">
@@ -59,6 +62,20 @@ const INDEX='https://iptv-org.github.io/iptv/index.m3u';
 let hls=null, current=null, channels=[], watchdog=null, mode='fav', worldCache=null;
 
 function msg(t){estado.textContent=t||''}
+
+const fsBtn=document.getElementById('fs');
+function enFullscreen(){ return document.fullscreenElement||document.webkitFullscreenElement; }
+function toggleFS(){
+  if(enFullscreen()){ (document.exitFullscreen||document.webkitExitFullscreen||function(){}).call(document); return; }
+  if(v.requestFullscreen) v.requestFullscreen().catch(()=>{});
+  else if(v.webkitRequestFullscreen) v.webkitRequestFullscreen();
+  else if(v.webkitEnterFullscreen) v.webkitEnterFullscreen();   // iOS: solo sobre el <video>
+  else msg('Pantalla completa no soportada en este navegador.');
+}
+function syncFSLabel(){ fsBtn.textContent = enFullscreen() ? '⛶ Salir de pantalla completa' : '⛶ Pantalla completa'; }
+fsBtn.addEventListener('click',toggleFS);
+document.addEventListener('fullscreenchange',syncFSLabel);
+document.addEventListener('webkitfullscreenchange',syncFSLabel);
 
 function play(ch, btn){
   if(current)current.classList.remove('on');
