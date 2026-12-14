@@ -37,7 +37,7 @@
 <p id="estado" role="status">Elegí un canal.</p>
 <p id="ahora" aria-live="polite"></p>
 <div class="controles">
-  <label>Lista: <select id="lista"><option value="fav">⭐ Favoritos (verificados)</option></select></label>
+  <label>Lista: <select id="lista"><option value="fav">⭐ Favoritos (verificados)</option><option value="all">🔎 Buscar en todo el mundo</option></select></label>
   <input type="search" id="buscar" placeholder="Buscar canal…" aria-label="Buscar canal">
   <span id="fuente"></span>
 </div>
@@ -55,7 +55,8 @@ const v=document.getElementById('v'), grid=document.getElementById('grid'),
       estado=document.getElementById('estado'), ahora=document.getElementById('ahora'),
       lista=document.getElementById('lista'), buscar=document.getElementById('buscar'), fuente=document.getElementById('fuente');
 const IPTV='https://iptv-org.github.io/iptv/countries/';
-let hls=null, current=null, channels=[], watchdog=null;
+const INDEX='https://iptv-org.github.io/iptv/index.m3u';
+let hls=null, current=null, channels=[], watchdog=null, mode='fav', worldCache=null;
 
 function msg(t){estado.textContent=t||''}
 
@@ -93,6 +94,10 @@ function play(ch, btn){
 
 function render(){
   const q=buscar.value.trim().toLowerCase();
+  if(mode==='all' && q.length<2){
+    grid.textContent = channels.length ? ('Escribí al menos 2 letras para buscar entre '+channels.length+' canales de todo el mundo.') : 'Cargando…';
+    return;
+  }
   const items=q?channels.filter(c=>c.name.toLowerCase().includes(q)):channels;
   if(!channels.length){grid.textContent='No hay canales en esta lista.';return}
   if(!items.length){grid.textContent='Nada coincide con «'+buscar.value+'».';return}
@@ -110,25 +115,54 @@ function render(){
   if(items.length>600){const p=document.createElement('p');p.className='muted';p.textContent='Mostrando 600 de '+items.length+' — afiná con el buscador.';grid.append(p)}
 }
 
-// Parser M3U: #EXTINF (nombre tras la última coma; group-title y tvg-logo si están) + la línea de URL siguiente.
+// Título de un #EXTINF: texto tras la primera coma que NO está entre comillas
+// (algunos atributos, p.ej. http-user-agent="...KHTML, like Gecko...", tienen comas internas).
+function extinfTitle(line){
+  const i=line.indexOf(':'); if(i<0)return 'Canal';
+  let inQ=false;
+  for(let j=i+1;j<line.length;j++){
+    const c=line[j];
+    if(c==='"')inQ=!inQ;
+    else if(c===','&&!inQ)return line.slice(j+1).trim()||'Canal';
+  }
+  return 'Canal';
+}
+
+// Parser M3U: #EXTINF (nombre + group-title/tvg-logo) + la línea de URL siguiente.
+// Descarta los que iptv-org marca "[Geo-blocked]" (geobloqueados) y los que no son http(s).
 function parseM3U(text){
   const out=[]; let pend=null;
   for(const raw of text.split(/\r?\n/)){
     const line=raw.trim(); if(!line)continue;
     if(line.startsWith('#EXTINF')){
-      const name=(line.split(',').slice(1).join(',')||'Canal').trim();
+      const name=extinfTitle(line);
       const gm=line.match(/group-title="([^"]*)"/i), lm=line.match(/tvg-logo="([^"]*)"/i);
       pend={name,group:gm?gm[1]:'',logo:lm?lm[1]:''};
     } else if(line.startsWith('#')){continue}
-    else if(pend){pend.url=line; if(/^https?:/.test(pend.url))out.push(pend); pend=null}
+    else if(pend){
+      pend.url=line;
+      if(/^https?:/.test(pend.url) && !/\[Geo-blocked\]/i.test(pend.name)) out.push(pend);
+      pend=null;
+    }
   }
   return out;
 }
 
 async function loadList(val){
-  current=null;
+  mode=val; current=null; fuente.textContent='';
+  if(val==='all'){
+    buscar.focus();
+    if(worldCache){ channels=worldCache; fuente.textContent=channels.length+' canales en todo el mundo'; render(); return; }
+    grid.textContent='Cargando catálogo mundial (~2.6 MB, una sola vez)…';
+    try{
+      const r=await fetch(INDEX,{cache:'force-cache'}); if(!r.ok)throw 0;
+      worldCache=parseM3U(await r.text()); channels=worldCache;
+      fuente.textContent=channels.length+' canales en todo el mundo';
+      render();
+    }catch{ grid.textContent='No se pudo cargar el catálogo mundial.'; }
+    return;
+  }
   const url = val==='fav' ? '/tv/canales.m3u' : IPTV+val+'.m3u';
-  fuente.textContent='';
   grid.textContent='Cargando…';
   try{
     const r=await fetch(url,{cache:'no-store'}); if(!r.ok)throw 0;
