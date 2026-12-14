@@ -1,0 +1,19 @@
+#EXTM3U
+# TV en vivo de VideoRepo. Solo canales FAST/abiertos verificados vivos (HTTPS + CORS) el 2026-12-14.
+# Fuente: lista IPTV aportada por el usuario; se descartaron los streams piratas (paneles Xtream, Globo
+# por revendedores, "netflix" falso) y los caidos. Si un canal deja de responder, se saca de aca.
+# Esta misma lista la consume la pagina /tv y se puede abrir en una app de TV (IPTV Smarters, etc.).
+#EXTINF:-1 tvg-name="Rede Super" group-title="TV abierta",Rede Super
+https://cdn.jmvstream.com/w/LVW-9375/LVW9375_6i0wPBCHYc/chunklist.m3u8
+#EXTINF:-1 tvg-name="TV Fundacao" group-title="TV abierta",TV Fundacao
+https://cdn-fundacao-2110.ciclano.io:1443/fundacao-2110/fundacao-2110/playlist.m3u8
+#EXTINF:-1 tvg-name="TCM 10" group-title="TV abierta",TCM 10
+https://live.tcm10.com.br/tcm10hd/stream.m3u8
+#EXTINF:-1 tvg-name="Adesso" group-title="TV abierta",Adesso
+https://cdn.jmvstream.com/w/LVW-9715/LVW9715_12B26T62tm/chunklist.m3u8
+#EXTINF:-1 tvg-name="MyTime (Samsung)" group-title="FAST",MyTime (Samsung)
+https://appletree-mytime-samsungbrazil.amagi.tv/playlist.m3u8
+#EXTINF:-1 tvg-name="Runtime" group-title="FAST",Runtime
+https://stream.ads.ottera.tv/playlist.m3u8?network_id=2153
+#EXTINF:-1 tvg-name="Afrobeats" group-title="FAST",Afrobeats
+https://stream.ecable.tv/afrobeats/index.m3u8
