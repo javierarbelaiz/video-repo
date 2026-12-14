@@ -13,7 +13,7 @@ defmodule Videorepo.Router do
   plug Plug.Static,
     at: "/",
     from: {:videorepo, "priv/static"},
-    only: ["index.html", "vr"],
+    only: ["index.html", "vr", "tv"],
     gzip: false
 
   plug :match
@@ -89,6 +89,11 @@ defmodule Videorepo.Router do
   get "/", do: send_page(conn, "index.html")
 
   get "/camara", do: send_page(conn, "camera.html")
+
+  # TV en vivo: grilla de canales (abiertos/FAST) que la página reproduce con hls.js. La lista está en
+  # priv/static/tv/canales.m3u (la sirve Plug.Static, igual que /tv/hls.min.js). Sin proxy: la TV baja los
+  # streams directo de sus CDNs, así no cargamos al cluster.
+  get "/tv", do: send_page(conn, "tv.html")
 
   # App instalable desde Chrome (PWA): sin el content-type de manifest, Chrome no lo toma.
   get "/manifest.webmanifest", do: send_static(conn, "manifest.webmanifest", "application/manifest+json")

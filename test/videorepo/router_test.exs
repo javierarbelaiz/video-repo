@@ -145,6 +145,25 @@ defmodule Videorepo.RouterTest do
     assert conn.status == 200
     assert conn.resp_body =~ "Cámara"
   end
+
+  test "GET /tv sirve la página de TV en vivo" do
+    conn = conn(:get, "/tv") |> call()
+    assert conn.status == 200
+    assert get_resp_header(conn, "content-type") == ["text/html; charset=utf-8"]
+    assert conn.resp_body =~ "TV en vivo"
+  end
+
+  test "GET /tv/canales.m3u lo sirve Plug.Static como playlist M3U" do
+    conn = conn(:get, "/tv/canales.m3u") |> call()
+    assert conn.status == 200
+    assert conn.resp_body =~ "#EXTM3U"
+  end
+
+  test "GET /tv/hls.min.js lo sirve Plug.Static con su content-type" do
+    conn = conn(:get, "/tv/hls.min.js") |> call()
+    assert conn.status == 200
+    assert hd(get_resp_header(conn, "content-type")) =~ "javascript"
+  end
   describe "control de la cámara (PTZ)" do
     defmodule FakeRecorder do
       use Plug.Router
