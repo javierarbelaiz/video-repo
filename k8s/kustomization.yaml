@@ -11,4 +11,4 @@ resources:
   - impresora.yaml
 images:
   - name: ghcr.io/javierarbelaiz/videorepo
-    newTag: sha-17dcf35
+    newTag: sha-4b7f1bc
