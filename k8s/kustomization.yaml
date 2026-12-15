@@ -8,6 +8,7 @@ resources:
   - camara-sync.yaml
   - camara-depurador.yaml
   - go2rtc.yaml
+  - camara-restream.yaml
   - impresora.yaml
 images:
   - name: ghcr.io/javierarbelaiz/videorepo
