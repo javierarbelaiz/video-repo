@@ -5,8 +5,8 @@ metadata:
     namespace: videorepo
 type: Opaque
 stringData:
-    CAM_USER: ENC[AES256_GCM,data:jO3VgKeP8A==,iv:Bi+sCnpX4IYCVzBkgcByG+II/eo+SaEManUT8GuQtBU=,tag:VmBBS5b3ma63wkQ3qb2uaw==,type:str]
-    CAM_PASS: ENC[AES256_GCM,data:cgmYdUKgHvGtg9FY,iv:+KluvF5Zf9k5vgryzmwoTQzNqwsEIPKGG/VqZEeTeOU=,tag:Nu0nUE8k+kQIh4cMvWZ6Qw==,type:str]
+    CAM_USER: ENC[AES256_GCM,data:Qh0O0Lu+Wg==,iv:kfPVQxXsdase1fey0R3TjA32Sfj0Ek3PpygBnbVkelc=,tag:eWuwN/FVBZOZ2idlERteuA==,type:str]
+    CAM_PASS: ENC[AES256_GCM,data:9boA4/sFFkqRBYRsDA==,iv:szFcL0fsjw0j8KyPJ9Tq+jzdzIgVuw76EQrL/duh1Vc=,tag:uMU2ytXhcuvYujndLs4yaw==,type:str]
     CAM_HOST: ENC[AES256_GCM,data:He+0FU+Qu3EFunQMaXgYSyff,iv:Ih4z/PGtDJ05AcJvByA9NsGWuC+o81TtibRAFHNQrmg=,tag:YtPmyzMdvuP0vKJEm2fNSQ==,type:str]
 sops:
     age:
@@ -20,6 +20,6 @@ sops:
             -----END AGE ENCRYPTED FILE-----
           recipient: age138ph6qsw2genyv3dhkvh2jwaqkw9436mmls3607mu45mpqpw5ums6j0m8a
     encrypted_regex: ^(data|stringData)$
-    lastmodified: "2026-12-26T15:33:42Z"
-    mac: ENC[AES256_GCM,data:bjaWl52KrufX1YQOuybBmtGhKqMzVMNTZ3V3V+eQqByxt/ipKO4JDMDSjqfWKj/WySQ7xCPhyJrSvvA3qBHyvGTtX5l5SYm/ByNRKYvV3YV7jslVy658QzWuO0QFDOupL4Sufav4Mc61juDicEMsCwdYwcWZp98v+rLTL4NXc6o=,iv:E/2TH6UEpslLlsm59Kp7LN29vMgBi6GxPU8VC1pxz3s=,tag:8/+xmB4icxQKmTWHNTfJPw==,type:str]
+    lastmodified: "2026-12-26T15:47:10Z"
+    mac: ENC[AES256_GCM,data:TYzrir3bZTaL6/NxSdgaCQG+ZxyY8YHAd8BI555SOi2UbkWkomoqk7dbacF3B3UKw0FNWUsLOlE4rW3GfaFjR8SVG+cSsEzZZeHKGI7ZsqLwBTCKwUjrR7wi1lAdfp6kjgv0MI4b7m1oFbBK+nqeQIfWe/guhGvWoffVmenWgcQ=,iv:RAJJgkOinGOnrA9tpbJNgy/LEm0TfMHOEC5K/GWE4hY=,tag:NdxIY3T685r2RKHERkgPcg==,type:str]
     version: 3.13.3
